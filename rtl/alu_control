@@ -1,0 +1,26 @@
+module alu_control(input [1:0] ALUOp,
+                   input [6:0] fun7,
+                   input [2:0] fun3,
+                   output reg [3:0] Control_out);
+
+always @(*) begin
+    case(ALUOp)
+
+    2'b00: Control_out = 4'b0000; // ADD
+    2'b01: Control_out = 4'b0001; // SUB (for BEQ)
+
+    2'b10: begin
+        case({fun7,fun3})
+            10'b0000000_000: Control_out = 4'b0000;
+            10'b0100000_000: Control_out = 4'b0001;
+            10'b0000000_111: Control_out = 4'b0010;
+            10'b0000000_110: Control_out = 4'b0011;
+            default: Control_out = 4'b0000;
+        endcase
+    end
+
+    default: Control_out = 4'b0000;
+    endcase
+end
+
+endmodule
