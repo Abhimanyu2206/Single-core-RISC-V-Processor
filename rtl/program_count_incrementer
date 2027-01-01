@@ -1,0 +1,6 @@
+module pcplus4(input [31:0] fromPc,
+               output [31:0] NexttoPc);
+
+assign NexttoPc = fromPc + 4;
+
+endmodule
