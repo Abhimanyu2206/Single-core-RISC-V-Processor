@@ -1,0 +1,80 @@
+module Top_Module(
+    input clk,
+    input rst,
+    output debug_out
+);
+
+wire [31:0] PC, PC_next, PC_plus4;
+wire [31:0] instruction;
+wire [31:0] read_data1, read_data2;
+wire [31:0] ImmExt;
+wire [31:0] ALU_srcB;
+wire [31:0] ALU_result;
+wire [31:0] mem_data;
+wire [31:0] write_back;
+wire [31:0] branch_target;
+
+wire RegWrite, ALUSrc, MemRead, MemWrite, MemtoReg, Branch;
+wire [1:0] ALUOp;
+wire [3:0] ALUControl;
+wire zero;
+
+wire valid;
+assign valid = (instruction != 32'h00000000);
+
+// PC
+program_counter PC_inst(clk, rst, PC_next, PC);
+
+// PC + 4
+pcplus4 PC_adder(PC, PC_plus4);
+
+// Instruction Memory
+instruction_mem IM(PC, instruction);
+
+// Register File
+reg_file RF(clk, rst, RegWrite & valid,
+            instruction[19:15],
+            instruction[24:20],
+            instruction[11:7],
+            write_back,
+            read_data1,
+            read_data2);
+
+// Immediate Generator
+Immediate_generator IG(instruction, ImmExt);
+
+// Control Unit
+controlunit CU(instruction[6:0],
+               Branch, MemRead, MemtoReg,
+               ALUOp, MemWrite, ALUSrc, RegWrite);
+
+// ALU Control
+alu_control ALUCTRL(ALUOp,
+                    instruction[31:25],
+                    instruction[14:12],
+                    ALUControl);
+
+// ALU MUX (gated)
+assign ALU_srcB = valid ? ((ALUSrc) ? ImmExt : read_data2) : 32'b0;
+
+// ALU
+alu_unit ALU(read_data1, ALU_srcB,
+             ALUControl, zero, ALU_result);
+
+// Data Memory
+data_memory DM(clk, rst, MemWrite & valid, MemRead & valid,
+               ALU_result, read_data2, mem_data);
+
+// Write Back (gated)
+assign write_back = valid ? ((MemtoReg) ? mem_data : ALU_result) : 32'b0;
+
+// Branch Target
+assign branch_target = PC + ImmExt;
+
+// Next PC (FREEZE after HALT)
+assign PC_next = valid ? ((Branch && zero) ? branch_target : PC_plus4) : PC;
+
+// Debug
+assign debug_out = write_back[0];
+
+endmodule
