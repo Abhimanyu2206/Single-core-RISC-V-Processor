@@ -1,0 +1,61 @@
+`timescale 1ns / 1ps
+
+module Top_Module_tb;
+
+reg clk;
+reg rst;
+integer cycle_count;
+
+Top_Module DUT(clk, rst);
+
+// 10ns clock
+always #5 clk = ~clk;
+
+initial begin
+    clk = 0;
+    rst = 1;
+    cycle_count = 0;
+
+    #20 rst = 0;
+end
+
+// Count cycles and stop safely
+always @(posedge clk) begin
+    if (!rst) begin
+        cycle_count = cycle_count + 1;
+
+        // Print all calculatable signals
+        $display("\n================ CYCLE %0d ================", cycle_count);
+        $display("PC              = %h", DUT.PC);
+        $display("Instruction     = %h", DUT.instruction);
+
+        $display("Rs1 index       = %0d", DUT.instruction[19:15]);
+        $display("Rs2 index       = %0d", DUT.instruction[24:20]);
+        $display("Rd index        = %0d", DUT.instruction[11:7]);
+
+        $display("ReadData1       = %d", DUT.read_data1);
+        $display("ReadData2       = %d", DUT.read_data2);
+        $display("Immediate       = %d", DUT.ImmExt);
+
+        $display("ALUSrc          = %b", DUT.ALUSrc);
+        $display("ALUControl      = %b", DUT.ALUControl);
+        $display("ALU_srcB        = %d", DUT.ALU_srcB);
+        $display("ALU_result      = %d", DUT.ALU_result);
+
+        $display("MemRead         = %b", DUT.MemRead);
+        $display("MemWrite        = %b", DUT.MemWrite);
+        $display("MemtoReg        = %b", DUT.MemtoReg);
+        $display("MemData         = %d", DUT.mem_data);
+
+        $display("WriteBack       = %d", DUT.write_back);
+        $display("RegWrite        = %b", DUT.RegWrite);
+
+        // STOP BEFORE PC OVERFLOWS MEMORY
+        if (DUT.instruction == 32'h00000000) begin
+            $display("\nHALT detected. Simulation stopped.");
+            $stop;
+        end
+    end
+end
+
+endmodule
